@@ -52,10 +52,13 @@ final class EventFactory(config: Config, random: Random) {
   private def search(eventTime: Instant): SearchEvent = {
     val selectedWeight = random.nextInt(totalWeight)
     var cumulative = 0
-    val destination = destinations.find { case (_, weight) =>
-      cumulative += weight
-      selectedWeight < cumulative
-    }.get._1
+    val destination = destinations
+      .find { case (_, weight) =>
+        cumulative += weight
+        selectedWeight < cumulative
+      }
+      .get
+      ._1
     val event = SearchEvent(
       eventId = uuid(),
       eventTime = eventTime,

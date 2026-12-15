@@ -12,7 +12,7 @@ It uses the following environment variables:
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `BOOTSTRAP_SERVERS` | `localhost:9092` | Kafka bootstrap servers |
+| `BOOTSTRAP_SERVERS` | `localhost:19092` | Kafka bootstrap servers |
 | `EVENTS_PER_SEC` | `100` | Positive maximum number of sends per one-second tick |
 | `TOTAL_EVENTS` | `0` | Number of sends, including duplicates; `0` runs indefinitely |
 | `SEED` | unset | Optional Long seed for the random generator |

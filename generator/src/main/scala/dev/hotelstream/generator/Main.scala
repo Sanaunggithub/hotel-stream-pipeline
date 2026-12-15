@@ -1,7 +1,13 @@
 package dev.hotelstream.generator
 
 import dev.hotelstream.common.{BookingEvent, HotelEvent, Json, SearchEvent, Topics}
-import org.apache.kafka.clients.producer.{Callback, KafkaProducer, ProducerConfig, ProducerRecord, RecordMetadata}
+import org.apache.kafka.clients.producer.{
+  Callback,
+  KafkaProducer,
+  ProducerConfig,
+  ProducerRecord,
+  RecordMetadata
+}
 import org.apache.kafka.common.serialization.StringSerializer
 import org.slf4j.LoggerFactory
 
@@ -51,17 +57,23 @@ object Main {
         try producer.flush()
         finally {
           try producer.close()
-          finally logger.info(
-            s"Final summary: total=$total searches=$searches bookings=$bookings duplicates=$duplicates failures=${failures.get()}"
-          )
+          finally
+            logger.info(
+              s"Final summary: total=$total searches=$searches bookings=$bookings duplicates=$duplicates failures=${failures.get()}"
+            )
         }
       }
     }
 
-    Runtime.getRuntime.addShutdownHook(new Thread(() => {
-      running.set(false)
-      closeProducer()
-    }, "generator-shutdown"))
+    Runtime.getRuntime.addShutdownHook(
+      new Thread(
+        () => {
+          running.set(false)
+          closeProducer()
+        },
+        "generator-shutdown"
+      )
+    )
 
     val callback = new Callback {
       override def onCompletion(metadata: RecordMetadata, exception: Exception): Unit =

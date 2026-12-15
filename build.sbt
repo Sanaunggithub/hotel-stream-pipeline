@@ -7,6 +7,19 @@ val commonSettings = Seq(
   testFrameworks += new TestFramework("munit.Framework")
 )
 
+val assemblySettings = Seq(
+  assembly / assemblyMergeStrategy := {
+    case PathList("META-INF", "services", _*) => MergeStrategy.concat
+    case PathList("META-INF", _*)             => MergeStrategy.discard
+    case "module-info.class"                  => MergeStrategy.discard
+    case "reference.conf"                     => MergeStrategy.concat
+    case "LICENSE" | "NOTICE" | "LICENSE.txt" | "NOTICE.txt" => MergeStrategy.discard
+    case x =>
+      val old = (assembly / assemblyMergeStrategy).value
+      old(x)
+  }
+)
+
 lazy val common = project
   .in(file("common"))
   .settings(
@@ -19,17 +32,13 @@ lazy val generator = project
   .dependsOn(common)
   .settings(
     commonSettings,
+    assemblySettings,
     libraryDependencies ++= Seq(
-      "org.apache.kafka" % "kafka-clients" % "3.9.1",
-      "ch.qos.logback" % "logback-classic" % "1.5.18"
+      "org.apache.kafka" % "kafka-clients"   % "3.9.1",
+      "ch.qos.logback"   % "logback-classic" % "1.5.18"
     ),
-    assembly / mainClass := Some("dev.hotelstream.generator.Main"),
-    assembly / assemblyJarName := "generator.jar",
-    assembly / assemblyMergeStrategy := {
-      case PathList("META-INF", "services", _ @ _*) => MergeStrategy.concat
-      case PathList("META-INF", _ @ _*)             => MergeStrategy.discard
-      case _                                        => MergeStrategy.deduplicate
-    }
+    assembly / mainClass       := Some("dev.hotelstream.generator.Main"),
+    assembly / assemblyJarName := "generator.jar"
   )
 
 lazy val streaming = project

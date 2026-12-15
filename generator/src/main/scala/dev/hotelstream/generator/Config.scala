@@ -1,7 +1,7 @@
 package dev.hotelstream.generator
 
 final case class Config(
-    bootstrapServers: String = "localhost:9092",
+    bootstrapServers: String = "localhost:19092",
     eventsPerSec: Int = 100,
     totalEvents: Long = 0L,
     seed: Option[Long] = None,
@@ -21,7 +21,7 @@ final case class Config(
 
 object Config {
   def fromEnv(env: Map[String, String] = sys.env): Config = Config(
-    bootstrapServers = env.getOrElse("BOOTSTRAP_SERVERS", "localhost:9092"),
+    bootstrapServers = env.getOrElse("BOOTSTRAP_SERVERS", "localhost:19092"),
     eventsPerSec = env.get("EVENTS_PER_SEC").fold(100)(_.toInt),
     totalEvents = env.get("TOTAL_EVENTS").fold(0L)(_.toLong),
     seed = env.get("SEED").map(_.toLong),

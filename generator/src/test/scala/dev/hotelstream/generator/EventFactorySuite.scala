@@ -25,13 +25,15 @@ class EventFactorySuite extends munit.FunSuite {
     var bookings = 0
     (0 until 10000).foreach { _ =>
       factory.next(now).event match {
-        case search: SearchEvent => searches = (searches :+ search).takeRight(256)
+        case search: SearchEvent   => searches = (searches :+ search).takeRight(256)
         case booking: BookingEvent =>
           bookings += 1
-          assert(searches.exists(s =>
-            s.sessionId == booking.sessionId && s.userId == booking.userId &&
-              s.destination == booking.destination && s.nights == booking.nights
-          ))
+          assert(
+            searches.exists(s =>
+              s.sessionId == booking.sessionId && s.userId == booking.userId &&
+                s.destination == booking.destination && s.nights == booking.nights
+            )
+          )
       }
     }
     assert(math.abs(bookings.toDouble / 10000 - config.bookingRatio) < 0.015)
