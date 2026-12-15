@@ -9,7 +9,10 @@ val commonSettings = Seq(
 
 lazy val common = project
   .in(file("common"))
-  .settings(commonSettings)
+  .settings(
+    commonSettings,
+    libraryDependencies += "com.lihaoyi" %% "upickle" % "4.4.3"
+  )
 
 lazy val generator = project
   .in(file("generator"))
