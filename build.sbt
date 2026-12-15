@@ -7,6 +7,22 @@ val commonSettings = Seq(
   testFrameworks += new TestFramework("munit.Framework")
 )
 
+val sparkJavaOptions = Seq(
+  "java.lang",
+  "java.lang.invoke",
+  "java.lang.reflect",
+  "java.io",
+  "java.net",
+  "java.nio",
+  "java.util",
+  "java.util.concurrent",
+  "java.util.concurrent.atomic",
+  "sun.nio.ch",
+  "sun.nio.cs",
+  "sun.security.action",
+  "sun.util.calendar"
+).map(pkg => s"--add-opens=java.base/$pkg=ALL-UNNAMED")
+
 val assemblySettings = Seq(
   assembly / assemblyMergeStrategy := {
     case PathList("META-INF", "services", _*) => MergeStrategy.concat
@@ -44,7 +60,17 @@ lazy val generator = project
 lazy val streaming = project
   .in(file("streaming"))
   .dependsOn(common)
-  .settings(commonSettings)
+  .settings(
+    commonSettings,
+    libraryDependencies ++= Seq(
+      "org.apache.spark" %% "spark-sql" % "3.5.5",
+      "org.apache.spark" %% "spark-sql-kafka-0-10" % "3.5.5"
+    ),
+    Compile / run / fork := true,
+    Test / fork := true,
+    Compile / run / javaOptions ++= sparkJavaOptions,
+    Test / javaOptions ++= sparkJavaOptions
+  )
 
 lazy val api = project
   .in(file("api"))
