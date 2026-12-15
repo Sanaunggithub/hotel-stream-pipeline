@@ -17,7 +17,20 @@ lazy val common = project
 lazy val generator = project
   .in(file("generator"))
   .dependsOn(common)
-  .settings(commonSettings)
+  .settings(
+    commonSettings,
+    libraryDependencies ++= Seq(
+      "org.apache.kafka" % "kafka-clients" % "3.9.1",
+      "ch.qos.logback" % "logback-classic" % "1.5.18"
+    ),
+    assembly / mainClass := Some("dev.hotelstream.generator.Main"),
+    assembly / assemblyJarName := "generator.jar",
+    assembly / assemblyMergeStrategy := {
+      case PathList("META-INF", "services", _ @ _*) => MergeStrategy.concat
+      case PathList("META-INF", _ @ _*)             => MergeStrategy.discard
+      case _                                        => MergeStrategy.deduplicate
+    }
+  )
 
 lazy val streaming = project
   .in(file("streaming"))
