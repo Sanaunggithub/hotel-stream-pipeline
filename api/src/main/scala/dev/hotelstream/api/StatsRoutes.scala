@@ -15,7 +15,7 @@ final class StatsRoutes(repo: StatsRepository, clock: Clock) extends cask.Routes
   private def withMinutes(minutes: String)(f: Int => cask.Response[String]): cask.Response[String] =
     minutes.toIntOption.filter(n => n >= 1 && n <= 1440) match {
       case Some(value) => f(value)
-      case None => error("minutes must be an integer between 1 and 1440")
+      case None        => error("minutes must be an integer between 1 and 1440")
     }
 
   private def rows(destination: String, minutes: Int): Seq[StatRow] = {
@@ -23,11 +23,13 @@ final class StatsRoutes(repo: StatsRepository, clock: Clock) extends cask.Routes
     repo.stats(destination, to.minusSeconds(minutes.toLong * 60), to)
   }
 
+  @measured("/health")
   @cask.get("/health")
   def health(): cask.Response[String] =
     if (repo.healthy()) json("""{"status":"ok"}""")
     else json("""{"status":"unavailable"}""", 503)
 
+  @measured("/destinations")
   @cask.get("/destinations")
   def destinations(day: Option[String] = None): cask.Response[String] = {
     val invalidDay = error("day must be a valid date in YYYY-MM-DD format")
@@ -41,10 +43,12 @@ final class StatsRoutes(repo: StatsRepository, clock: Clock) extends cask.Routes
     parsed.fold(identity, date => json(write(repo.destinations(date))))
   }
 
+  @measured("/destinations/:destination/stats")
   @cask.get("/destinations/:destination/stats")
   def stats(destination: String, minutes: String = "60"): cask.Response[String] =
     withMinutes(minutes)(value => json(write(rows(destination, value))))
 
+  @measured("/destinations/:destination/summary")
   @cask.get("/destinations/:destination/summary")
   def summary(destination: String, minutes: String = "60"): cask.Response[String] =
     withMinutes(minutes) { value =>
@@ -54,6 +58,10 @@ final class StatsRoutes(repo: StatsRepository, clock: Clock) extends cask.Routes
       val rate = if (searches == 0) 0.0 else bookings.toDouble / searches
       json(write(Summary(destination, value, searches, bookings, rate)))
     }
+
+  @cask.get("/metrics")
+  def metrics(): cask.Response[String] =
+    cask.Response(Metrics.scrape(), headers = Seq("Content-Type" -> "text/plain; version=0.0.4"))
 
   initialize()
 }

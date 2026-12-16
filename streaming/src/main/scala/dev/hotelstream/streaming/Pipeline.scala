@@ -18,6 +18,7 @@ object Pipeline {
       .destinationStats(Parse.parseEvents(raw), config.watermark, config.window)
       .writeStream
       .outputMode("update")
+      .queryName("destination_stats")
       .option("checkpointLocation", config.checkpointDir)
       .foreachBatch(CassandraSink.writeBatch _)
       .trigger(trigger)

@@ -17,7 +17,13 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.{AtomicBoolean, AtomicLong}
 import scala.util.Random
 
-final case class Summary(sent: Long, uniqueSearches: Long, uniqueBookings: Long, duplicates: Long, failures: Long)
+final case class Summary(
+    sent: Long,
+    uniqueSearches: Long,
+    uniqueBookings: Long,
+    duplicates: Long,
+    failures: Long
+)
 
 object Publisher {
   private val logger = LoggerFactory.getLogger(getClass)

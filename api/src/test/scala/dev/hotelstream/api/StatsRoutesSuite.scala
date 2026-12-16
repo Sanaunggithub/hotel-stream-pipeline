@@ -147,10 +147,54 @@ class StatsRoutesSuite extends munit.FunSuite {
     }
   }
 
+  test("Prometheus metrics record requests using route templates") {
+    val statsRoute = """route="/destinations/:destination/stats""""
+    val summaryRoute = """route="/destinations/:destination/summary""""
+    val method = """method="GET""""
+    val success = """status="200""""
+
+    def samples(body: String, name: String, labels: String*): Vector[String] =
+      body.linesIterator.filter(line => line.startsWith(name + "{") && labels.forall(line.contains)).toVector
+
+    def count(body: String, route: String): Double =
+      samples(body, "http_requests_total", route, method, success).headOption
+        .map(_.split(" ").last.toDouble)
+        .getOrElse(0.0)
+
+    val before = get("/metrics").text()
+    val statsBefore = count(before, statsRoute)
+    val summaryBefore = count(before, summaryRoute)
+    assertEquals(get("/destinations/MetricsParis/stats").statusCode, 200)
+    assertEquals(get("/destinations/MetricsTokyo/summary").statusCode, 200)
+
+    val deadline = System.nanoTime() + 3000000000L
+    var response = get("/metrics")
+    while (
+      (count(response.text(), statsRoute) < statsBefore + 1 ||
+        count(response.text(), summaryRoute) < summaryBefore + 1) && System.nanoTime() < deadline
+    ) {
+      Thread.sleep(10)
+      response = get("/metrics")
+    }
+
+    val body = response.text()
+    assertEquals(response.statusCode, 200)
+    assertEquals(count(body, statsRoute), statsBefore + 1)
+    assertEquals(count(body, summaryRoute), summaryBefore + 1)
+    assert(samples(body, "http_request_duration_seconds_count", statsRoute, method).nonEmpty)
+    assert(body.contains("jvm_memory"))
+    assert(!body.contains("MetricsParis"))
+    assert(!body.contains("MetricsTokyo"))
+    assert(!body.contains("""route="/metrics""""))
+  }
+
   test("exclusive midnight endpoint does not query the following partition") {
     backend.calls.synchronized { backend.calls.clear() }
     repo.stats("Paris", Instant.parse("2025-01-01T23:00:00Z"), Instant.parse("2025-01-02T00:00:00Z"))
-    assertEquals(backend.calls.synchronized { backend.calls.map(_._2).toVector }, Vector(LocalDate.parse("2025-01-01")))
+    assertEquals(
+      backend.calls.synchronized { backend.calls.map(_._2).toVector },
+      Vector(LocalDate.parse("2025-01-01"))
+    )
     backend.calls.synchronized { backend.calls.clear() }
     assertEquals(repo.stats("Paris", now, now), Seq.empty)
     assertEquals(backend.calls.synchronized { backend.calls.size }, 0)
@@ -159,15 +203,23 @@ class StatsRoutesSuite extends munit.FunSuite {
   test("configuration defaults, overrides, and invalid inputs") {
     assertEquals(ApiConfig.fromEnv(Map.empty), ApiConfig())
     assertEquals(
-      ApiConfig.fromEnv(Map(
-        "PORT" -> "8081", "CASSANDRA_HOST" -> "cassandra", "CASSANDRA_PORT" -> "9142",
-        "CASSANDRA_DC" -> "dc2", "KEYSPACE" -> "other_space"
-      )),
+      ApiConfig.fromEnv(
+        Map(
+          "PORT" -> "8081",
+          "CASSANDRA_HOST" -> "cassandra",
+          "CASSANDRA_PORT" -> "9142",
+          "CASSANDRA_DC" -> "dc2",
+          "KEYSPACE" -> "other_space"
+        )
+      ),
       ApiConfig(8081, "cassandra", 9142, "dc2", "other_space")
     )
     Seq(
-      Map("PORT" -> "0"), Map("PORT" -> "bad"), Map("CASSANDRA_PORT" -> "65536"),
-      Map("CASSANDRA_HOST" -> " "), Map("CASSANDRA_DC" -> ""),
+      Map("PORT" -> "0"),
+      Map("PORT" -> "bad"),
+      Map("CASSANDRA_PORT" -> "65536"),
+      Map("CASSANDRA_HOST" -> " "),
+      Map("CASSANDRA_DC" -> ""),
       Map("KEYSPACE" -> "bad; DROP KEYSPACE hotel_stream")
     ).foreach(env => intercept[IllegalArgumentException](ApiConfig.fromEnv(env)))
   }

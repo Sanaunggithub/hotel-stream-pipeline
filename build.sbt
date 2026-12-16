@@ -91,6 +91,9 @@ lazy val api = project
       "com.lihaoyi" %% "cask" % "0.10.2",
       "org.apache.cassandra" % "java-driver-core" % "4.19.0",
       "ch.qos.logback" % "logback-classic" % "1.5.18",
+      "io.prometheus" % "prometheus-metrics-core" % "1.10.0",
+      "io.prometheus" % "prometheus-metrics-exposition-formats" % "1.10.0",
+      "io.prometheus" % "prometheus-metrics-instrumentation-jvm" % "1.10.0",
       "com.lihaoyi" %% "requests" % "0.9.3" % Test
     ),
     assembly / mainClass := Some("dev.hotelstream.api.Main"),

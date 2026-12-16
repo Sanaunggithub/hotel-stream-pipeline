@@ -21,7 +21,8 @@ private[api] trait StatsBackend extends AutoCloseable {
 }
 
 final class CassandraStatsRepository private[api] (backend: StatsBackend)
-    extends StatsRepository with AutoCloseable {
+    extends StatsRepository
+    with AutoCloseable {
   def this(config: ApiConfig) = this(CassandraStatsRepository.connect(config))
 
   override def destinations(day: LocalDate): Seq[String] = backend.destinations(day)
@@ -47,7 +48,8 @@ final class CassandraStatsRepository private[api] (backend: StatsBackend)
 
 object CassandraStatsRepository {
   private def connect(config: ApiConfig): StatsBackend = {
-    val session = CqlSession.builder()
+    val session = CqlSession
+      .builder()
       .addContactPoint(new InetSocketAddress(config.cassandraHost, config.cassandraPort))
       .withLocalDatacenter(config.cassandraDc)
       .build()
@@ -70,17 +72,27 @@ object CassandraStatsRepository {
     private val healthStatement = session.prepare("SELECT now() FROM system.local")
 
     override def destinations(day: LocalDate): Seq[String] =
-      session.execute(destinationsStatement.bind(day)).iterator().asScala.map(_.getString("destination")).toVector
+      session
+        .execute(destinationsStatement.bind(day))
+        .iterator()
+        .asScala
+        .map(_.getString("destination"))
+        .toVector
 
     override def stats(destination: String, day: LocalDate, from: Instant, to: Instant): Seq[StatRow] =
-      session.execute(statsStatement.bind(destination, day, from, to)).iterator().asScala.map { row =>
-        StatRow(
-          row.getInstant("window_start").toString,
-          row.getLong("searches"),
-          row.getLong("bookings"),
-          row.getDouble("conversion_rate")
-        )
-      }.toVector
+      session
+        .execute(statsStatement.bind(destination, day, from, to))
+        .iterator()
+        .asScala
+        .map { row =>
+          StatRow(
+            row.getInstant("window_start").toString,
+            row.getLong("searches"),
+            row.getLong("bookings"),
+            row.getDouble("conversion_rate")
+          )
+        }
+        .toVector
 
     override def healthy(): Boolean =
       try {

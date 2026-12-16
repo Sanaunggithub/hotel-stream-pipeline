@@ -13,6 +13,11 @@ The `app` profile contains the generator and streaming job; without it, Compose
 starts only Kafka, Cassandra, and their initialization services. The job waits
 for both initialization services and stores Spark checkpoints in the
 `streaming_checkpoints` volume. The Spark UI is available on port 4040.
+Spark exposes driver and streaming metrics at
+`http://localhost:4040/metrics/prometheus` and Spark UI metrics at
+`http://localhost:4040/metrics/prometheus/` (as provided by the Spark UI).
+The metrics namespace is `hotel_streaming` and the query is named
+`destination_stats`.
 
 To run outside Docker, start the infrastructure and run `sbt streaming/run`.
 The job reads both Kafka topics and writes destination-window aggregates to

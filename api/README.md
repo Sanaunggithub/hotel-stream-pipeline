@@ -24,3 +24,8 @@ lists destinations for that UTC day (default: today UTC). The
 endpoints accept `minutes` from 1 to 1440 (default: 60). Their window includes
 its start and excludes the request time; summary conversion rate is total
 bookings divided by total searches, or zero when searches are zero.
+
+`GET /metrics` exposes Prometheus text-format JVM metrics and HTTP request
+counts and durations. HTTP metrics use route templates rather than destination
+names; the metrics endpoint itself is excluded. With Compose, scrape
+`http://localhost:18080/metrics`.
