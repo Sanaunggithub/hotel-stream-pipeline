@@ -12,6 +12,7 @@ object Main {
       .appName("hotel-streaming")
       .master(config.sparkMaster)
       .config("spark.sql.shuffle.partitions", "4")
+      .config("spark.sql.session.timeZone", "UTC")
       .getOrCreate()
 
     try {
@@ -23,10 +24,12 @@ object Main {
         .option("startingOffsets", config.startingOffsets)
         .load()
 
-      Parse
-        .parseEvents(raw)
+      val events = Parse.parseEvents(raw)
+      Aggregate
+        .destinationStats(events, config.watermark, config.window)
         .writeStream
         .format("console")
+        .outputMode("update")
         .option("truncate", "false")
         .option("numRows", "20")
         .trigger(Trigger.ProcessingTime(s"${config.triggerSeconds} seconds"))

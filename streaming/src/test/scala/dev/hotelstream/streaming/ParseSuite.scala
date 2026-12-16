@@ -1,7 +1,7 @@
 package dev.hotelstream.streaming
 
 import dev.hotelstream.common.{BookingEvent, Json, SearchEvent, Topics}
-import org.apache.spark.sql.{Row, SparkSession}
+import org.apache.spark.sql.Row
 import org.apache.spark.sql.functions.col
 import org.apache.spark.sql.streaming.Trigger
 import org.apache.spark.sql.types._
@@ -11,26 +11,7 @@ import java.nio.file.Files
 import java.sql.Timestamp
 import java.time.{Instant, LocalDate}
 
-class ParseSuite extends munit.FunSuite {
-  private var spark: SparkSession = _
-
-  override def beforeAll(): Unit = {
-    super.beforeAll()
-    spark = SparkSession
-      .builder()
-      .appName("parse-suite")
-      .master("local[2]")
-      .config("spark.ui.enabled", "false")
-      .config("spark.sql.shuffle.partitions", "2")
-      .config("spark.sql.session.timeZone", "UTC")
-      .getOrCreate()
-    spark.sparkContext.setLogLevel("WARN")
-  }
-
-  override def afterAll(): Unit =
-    try {
-      if (spark != null) spark.stop()
-    } finally super.afterAll()
+class ParseSuite extends SparkSessionSuite {
 
   private def raw(rows: Seq[(String, String)]) = {
     val schema = StructType(

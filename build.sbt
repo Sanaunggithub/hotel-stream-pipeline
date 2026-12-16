@@ -67,7 +67,9 @@ lazy val streaming = project
       "org.apache.spark" %% "spark-sql-kafka-0-10" % "3.5.5"
     ),
     Compile / run / fork := true,
+    Compile / run / outputStrategy := Some(StdoutOutput),
     Test / fork := true,
+    Test / parallelExecution := false,
     Compile / run / javaOptions ++= sparkJavaOptions,
     Test / javaOptions ++= sparkJavaOptions
   )
