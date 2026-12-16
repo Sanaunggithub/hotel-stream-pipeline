@@ -1,6 +1,5 @@
 package dev.hotelstream.streaming
 
-import dev.hotelstream.common.Topics
 import org.apache.spark.sql.SparkSession
 import org.apache.spark.sql.streaming.Trigger
 
@@ -19,23 +18,7 @@ object Main {
 
     try {
       spark.sparkContext.setLogLevel("WARN")
-      val raw = spark.readStream
-        .format("kafka")
-        .option("kafka.bootstrap.servers", config.bootstrapServers)
-        .option("subscribe", s"${Topics.Searches},${Topics.Bookings}")
-        .option("startingOffsets", config.startingOffsets)
-        .option("maxOffsetsPerTrigger", config.maxOffsetsPerTrigger.toString)
-        .load()
-
-      val events = Parse.parseEvents(raw)
-      Aggregate
-        .destinationStats(events, config.watermark, config.window)
-        .writeStream
-        .outputMode("update")
-        .option("checkpointLocation", config.checkpointDir)
-        .foreachBatch(CassandraSink.writeBatch _)
-        .trigger(Trigger.ProcessingTime(s"${config.triggerSeconds} seconds"))
-        .start()
+      Pipeline.start(spark, config, Trigger.ProcessingTime(s"${config.triggerSeconds} seconds"))
         .awaitTermination()
     } finally spark.stop()
   }

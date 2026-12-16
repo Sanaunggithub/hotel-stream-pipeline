@@ -97,6 +97,24 @@ lazy val api = project
     assembly / assemblyJarName := "api.jar"
   )
 
+lazy val integration = project
+  .in(file("integration"))
+  .dependsOn(generator, streaming, api)
+  .settings(
+    commonSettings,
+    publish / skip := true,
+    Test / fork := true,
+    Test / javaOptions ++= sparkJavaOptions,
+    Test / javaOptions += s"-Dhotelstream.schema=${((LocalRootProject / baseDirectory).value / "infra" / "cassandra" / "schema.cql").getAbsolutePath}",
+    Test / parallelExecution := false,
+    libraryDependencySchemes += "com.github.luben" % "zstd-jni" % VersionScheme.Always,
+    libraryDependencies ++= Seq(
+      "org.testcontainers" % "testcontainers-kafka" % "2.0.5" % Test,
+      "org.testcontainers" % "testcontainers-cassandra" % "2.0.5" % Test,
+      "com.lihaoyi" %% "requests" % "0.9.3" % Test
+    )
+  )
+
 lazy val root = project
   .in(file("."))
   .aggregate(common, generator, streaming, api)
