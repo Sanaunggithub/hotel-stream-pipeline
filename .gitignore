@@ -2,6 +2,7 @@
 target/
 project/target/
 project/project/
+checkpoints/
 
 # Metals and BSP
 .metals/

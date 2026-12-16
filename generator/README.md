@@ -4,8 +4,11 @@ Build the executable JAR before building or starting the Compose service:
 
 ```sh
 sbt generator/assembly
-docker compose up --build generator
+docker compose --profile app up --build generator
 ```
+
+The generator is in the `app` profile, so plain `docker compose up -d`
+starts only infrastructure.
 
 The generator can also run locally with `java -jar generator/target/scala-2.13/generator.jar`.
 It uses the following environment variables:

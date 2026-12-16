@@ -27,9 +27,11 @@ val assemblySettings = Seq(
   assembly / assemblyMergeStrategy := {
     case PathList("META-INF", "services", _*) => MergeStrategy.concat
     case PathList("META-INF", _*)             => MergeStrategy.discard
-    case "module-info.class"                  => MergeStrategy.discard
+    case path if path == "module-info.class" || path.endsWith("/module-info.class") => MergeStrategy.discard
     case "reference.conf"                     => MergeStrategy.concat
     case "LICENSE" | "NOTICE" | "LICENSE.txt" | "NOTICE.txt" => MergeStrategy.discard
+    case path if path.endsWith(".proto") => MergeStrategy.first
+    case path if !path.contains("/") && path.endsWith(".properties") => MergeStrategy.first
     case x =>
       val old = (assembly / assemblyMergeStrategy).value
       old(x)
@@ -62,10 +64,15 @@ lazy val streaming = project
   .dependsOn(common)
   .settings(
     commonSettings,
+    assemblySettings,
     libraryDependencies ++= Seq(
       "org.apache.spark" %% "spark-sql" % "3.5.5",
-      "org.apache.spark" %% "spark-sql-kafka-0-10" % "3.5.5"
+      "org.apache.spark" %% "spark-sql-kafka-0-10" % "3.5.5",
+      "com.datastax.spark" %% "spark-cassandra-connector" % "3.5.1"
     ),
+    excludeDependencies += ExclusionRule("commons-logging", "commons-logging"),
+    assembly / mainClass := Some("dev.hotelstream.streaming.Main"),
+    assembly / assemblyJarName := "streaming.jar",
     Compile / run / fork := true,
     Compile / run / outputStrategy := Some(StdoutOutput),
     Test / fork := true,

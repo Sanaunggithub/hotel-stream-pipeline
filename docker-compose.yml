@@ -37,6 +37,7 @@ services:
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists --topic hotel.bookings --partitions 3 --replication-factor 1
 
   generator:
+    profiles: ["app"]
     build:
       context: .
       dockerfile: generator/Dockerfile
@@ -72,6 +73,26 @@ services:
       - ./infra/cassandra:/infra/cassandra:ro
     entrypoint: ["cqlsh", "cassandra", "-f", "/infra/cassandra/schema.cql"]
 
+  streaming:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: streaming/Dockerfile
+    environment:
+      BOOTSTRAP_SERVERS: kafka:29092
+      CASSANDRA_HOST: cassandra
+      CHECKPOINT_DIR: /checkpoints/destination-stats
+    ports:
+      - "4040:4040"
+    volumes:
+      - streaming_checkpoints:/checkpoints
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      cassandra-init:
+        condition: service_completed_successfully
+
 volumes:
   kafka_data:
   cassandra_data:
+  streaming_checkpoints:

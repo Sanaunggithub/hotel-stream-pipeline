@@ -11,10 +11,25 @@ class StreamConfigSuite extends munit.FunSuite {
           "STARTING_OFFSETS" -> "latest",
           "TRIGGER_SECONDS" -> "3",
           "WATERMARK" -> "4 minutes",
-          "WINDOW" -> "5 minutes"
+          "WINDOW" -> "5 minutes",
+          "CASSANDRA_HOST" -> "cassandra",
+          "CASSANDRA_PORT" -> "9142",
+          "CHECKPOINT_DIR" -> "/checkpoints/test",
+          "MAX_OFFSETS_PER_TRIGGER" -> "500"
         )
       ),
-      StreamConfig("kafka:29092", "local[2]", "latest", 3L, "4 minutes", "5 minutes")
+      StreamConfig(
+        "kafka:29092",
+        "local[2]",
+        "latest",
+        3L,
+        "4 minutes",
+        "5 minutes",
+        "cassandra",
+        9142,
+        "/checkpoints/test",
+        500L
+      )
     )
   }
 
@@ -26,7 +41,14 @@ class StreamConfigSuite extends munit.FunSuite {
       Map("TRIGGER_SECONDS" -> "0"),
       Map("TRIGGER_SECONDS" -> "bad"),
       Map("WATERMARK" -> " "),
-      Map("WINDOW" -> "")
+      Map("WINDOW" -> ""),
+      Map("CASSANDRA_HOST" -> " "),
+      Map("CASSANDRA_PORT" -> "0"),
+      Map("CASSANDRA_PORT" -> "65536"),
+      Map("CASSANDRA_PORT" -> "bad"),
+      Map("CHECKPOINT_DIR" -> ""),
+      Map("MAX_OFFSETS_PER_TRIGGER" -> "0"),
+      Map("MAX_OFFSETS_PER_TRIGGER" -> "bad")
     ).foreach(env => intercept[IllegalArgumentException](StreamConfig.fromEnv(env)))
   }
 }

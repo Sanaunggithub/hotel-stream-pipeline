@@ -1,27 +1,43 @@
 # Streaming job
 
-Start Kafka and initialize its topics, then run the job locally:
+Build both application JARs, start the infrastructure, and run the applications:
 
 ```sh
-docker compose up -d kafka-init
-sbt streaming/run
+sbt generator/assembly streaming/assembly
+docker compose up -d
+docker compose --profile app up -d --build
+docker compose logs -f streaming
 ```
 
-The job reads both Kafka topics, drops invalid events, deduplicates event IDs
-within the watermark, and prints up to 20 updated destination-window aggregates
-per micro-batch. Window boundaries and day buckets use UTC. Watermark-based
-deduplication and aggregation keep bounded state and can drop events older than
-the watermark; duplicates arriving beyond it are not guaranteed to be detected.
-The job writes to the console and does not provide a persistent checkpoint, so
-state is not recovered after restart.
+The `app` profile contains the generator and streaming job; without it, Compose
+starts only Kafka, Cassandra, and their initialization services. The job waits
+for both initialization services and stores Spark checkpoints in the
+`streaming_checkpoints` volume. The Spark UI is available on port 4040.
+
+To run outside Docker, start the infrastructure and run `sbt streaming/run`.
+The job reads both Kafka topics and writes destination-window aggregates to
+`hotel_stream.destination_stats_by_minute` and `hotel_stream.destinations_by_day`.
+Invalid events are dropped, and event IDs are deduplicated within the
+watermark. Window boundaries and day buckets use UTC. Events older than the
+watermark can be dropped, and duplicates arriving beyond it are not guaranteed
+to be detected.
+
+Cassandra writes are upserts. The two tables are not updated atomically, but
+failures propagate so Spark can retry a batch from its checkpoint. The checkpoint
+also preserves offsets and aggregation state across restarts; `STARTING_OFFSETS`
+is used only for a new checkpoint. Keep the checkpoint volume when restarting.
 
 | Environment variable | Default | Description |
 | --- | --- | --- |
 | `BOOTSTRAP_SERVERS` | `localhost:19092` | Kafka bootstrap servers |
 | `SPARK_MASTER` | `local[*]` | Spark master URL |
-| `STARTING_OFFSETS` | `earliest` | Kafka source starting offsets |
+| `STARTING_OFFSETS` | `earliest` | Kafka source starting offsets for a new checkpoint |
 | `TRIGGER_SECONDS` | `10` | Positive processing-time interval in seconds |
 | `WATERMARK` | `2 minutes` | Event-time lateness threshold for state and deduplication |
 | `WINDOW` | `1 minute` | Tumbling event-time window duration |
+| `CASSANDRA_HOST` | `localhost` | Cassandra host |
+| `CASSANDRA_PORT` | `9042` | Cassandra native transport port |
+| `CHECKPOINT_DIR` | `./checkpoints/destination-stats` | Spark checkpoint path |
+| `MAX_OFFSETS_PER_TRIGGER` | `20000` | Maximum Kafka offsets per micro-batch |
 
-Run the parser and configuration tests with `sbt streaming/test`.
+Run the streaming tests with `sbt streaming/test`.
