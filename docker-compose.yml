@@ -105,7 +105,29 @@ services:
       cassandra-init:
         condition: service_completed_successfully
 
+  kafka-exporter:
+    profiles: ["app"]
+    image: danielqsj/kafka-exporter:v1.9.0
+    command: ["--kafka.server=kafka:29092"]
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+  prometheus:
+    profiles: ["app"]
+    image: prom/prometheus:v3.5.0
+    ports:
+      - "19090:9090"
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=2d
+      - --storage.tsdb.path=/prometheus
+    volumes:
+      - ./infra/prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+
 volumes:
   kafka_data:
   cassandra_data:
   streaming_checkpoints:
+  prometheus_data:

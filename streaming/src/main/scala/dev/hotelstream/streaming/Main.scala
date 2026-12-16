@@ -24,11 +24,18 @@ object Main {
       .config("spark.cassandra.connection.port", config.cassandraPort.toString)
       .getOrCreate()
 
+    var offsetListener: Option[OffsetCommitListener] = None
     try {
       spark.sparkContext.setLogLevel("WARN")
+      val listener = new OffsetCommitListener(config.bootstrapServers)
+      offsetListener = Some(listener)
+      spark.streams.addListener(listener)
       Pipeline
         .start(spark, config, Trigger.ProcessingTime(s"${config.triggerSeconds} seconds"))
         .awaitTermination()
-    } finally spark.stop()
+    } finally {
+      try spark.stop()
+      finally offsetListener.foreach(_.close())
+    }
   }
 }
