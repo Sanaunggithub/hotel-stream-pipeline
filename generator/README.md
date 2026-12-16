@@ -10,6 +10,15 @@ docker compose --profile app up --build generator
 The generator is in the `app` profile, so plain `docker compose up -d`
 starts only infrastructure.
 
+Run the end-to-end checkpoint restart test with:
+
+```sh
+scripts/restart-test.sh
+```
+
+It removes the Compose volumes before testing. `TOTAL_EVENTS`, `EVENTS_PER_SEC`,
+`KILL_AFTER`, and `DOWN_FOR` can be set in the environment to adjust the run.
+
 The generator can also run locally with `java -jar generator/target/scala-2.13/generator.jar`.
 It uses the following environment variables:
 
@@ -29,4 +38,5 @@ be non-negative. A booking reuses one of the most recent 256 searches. Repeated
 events retain their original timestamps, so their age can exceed
 `LATE_MAX_SECONDS`. A fixed seed and identical input times reproduce the same
 events; a live run uses the current time. Final search and booking totals count
-send attempts, including duplicates; failures count failed sends.
+unique generated events only. The final `SUMMARY` line reports sent attempts,
+unique searches, unique bookings, duplicate re-emissions, and failed sends.

@@ -46,10 +46,7 @@ object Main {
     val failures = new AtomicLong()
     val lock = new Object
     var closed = false
-    var total = 0L
-    var searches = 0L
-    var bookings = 0L
-    var duplicates = 0L
+    var counts = EventCounts()
 
     def closeProducer(): Unit = lock.synchronized {
       if (!closed) {
@@ -59,8 +56,11 @@ object Main {
           try producer.close()
           finally
             logger.info(
-              s"Final summary: total=$total searches=$searches bookings=$bookings duplicates=$duplicates failures=${failures.get()}"
+              s"Final summary: sent=${counts.sent} uniqueSearches=${counts.uniqueSearches} uniqueBookings=${counts.uniqueBookings} duplicates=${counts.duplicates} failures=${failures.get()}"
             )
+          System.out.println(
+            s"SUMMARY sent=${counts.sent} uniqueSearches=${counts.uniqueSearches} uniqueBookings=${counts.uniqueBookings} duplicates=${counts.duplicates} failures=${failures.get()}"
+          )
         }
       }
     }
@@ -88,23 +88,18 @@ object Main {
     var lastReport = System.nanoTime()
     var lastReportTotal = 0L
     try {
-      while (running.get() && (config.totalEvents == 0 || total < config.totalEvents)) {
+      while (running.get() && (config.totalEvents == 0 || counts.sent < config.totalEvents)) {
         val tickStart = System.nanoTime()
         var tickCount = 0
         while (
           running.get() && tickCount < config.eventsPerSec &&
-          (config.totalEvents == 0 || total < config.totalEvents)
+          (config.totalEvents == 0 || counts.sent < config.totalEvents)
         ) {
           lock.synchronized {
             if (running.get() && !closed) {
               val generated = factory.next(Instant.now())
               val message = record(generated.event)
-              generated.event match {
-                case _: SearchEvent  => searches += 1
-                case _: BookingEvent => bookings += 1
-              }
-              total += 1
-              if (generated.isDuplicate) duplicates += 1
+              counts = counts.add(generated)
               try producer.send(message, callback)
               catch {
                 case error: RuntimeException =>
@@ -118,14 +113,14 @@ object Main {
           val now = System.nanoTime()
           val elapsed = now - lastReport
           if (elapsed >= reportNanos) {
-            val rate = (total - lastReportTotal).toDouble * TimeUnit.SECONDS.toNanos(1) / elapsed
+            val rate = (counts.sent - lastReportTotal).toDouble * TimeUnit.SECONDS.toNanos(1) / elapsed
             logger.info(f"Sent/sec=$rate%.2f failures=${failures.get()}")
             lastReport = now
-            lastReportTotal = total
+            lastReportTotal = counts.sent
           }
         }
         val remaining = tickNanos - (System.nanoTime() - tickStart)
-        if (running.get() && (config.totalEvents == 0 || total < config.totalEvents) && remaining > 0)
+        if (running.get() && (config.totalEvents == 0 || counts.sent < config.totalEvents) && remaining > 0)
           TimeUnit.NANOSECONDS.sleep(remaining)
       }
     } finally {

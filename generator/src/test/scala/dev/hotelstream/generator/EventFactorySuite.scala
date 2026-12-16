@@ -71,6 +71,18 @@ class EventFactorySuite extends munit.FunSuite {
     assert(math.abs(duplicates.toDouble / 9999 - 0.4) < 0.02)
   }
 
+  test("event counts distinguish unique events from re-emitted duplicates") {
+    val factory = new EventFactory(Config(bookingRatio = 1.0, duplicateRatio = 0.5), new Random(91L))
+    val generated = (0 until 200).map(_ => factory.next(now))
+    val counts = generated.foldLeft(EventCounts())(_.add(_))
+    val unique = generated.filterNot(_.isDuplicate)
+    assertEquals(counts.sent, 200L)
+    assertEquals(counts.duplicates, generated.count(_.isDuplicate).toLong)
+    assertEquals(counts.uniqueSearches, unique.count(_.event.isInstanceOf[SearchEvent]).toLong)
+    assertEquals(counts.uniqueBookings, unique.count(_.event.isInstanceOf[BookingEvent]).toLong)
+    assertEquals(counts.uniqueSearches + counts.uniqueBookings + counts.duplicates, counts.sent)
+  }
+
   test("zero late maximum and extreme booking and duplicate ratios work") {
     val factory = new EventFactory(
       Config(bookingRatio = 1.0, lateRatio = 1.0, lateMaxSeconds = 0, duplicateRatio = 0.0),
