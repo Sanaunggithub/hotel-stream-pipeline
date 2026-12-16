@@ -84,7 +84,18 @@ lazy val streaming = project
 lazy val api = project
   .in(file("api"))
   .dependsOn(common)
-  .settings(commonSettings)
+  .settings(
+    commonSettings,
+    assemblySettings,
+    libraryDependencies ++= Seq(
+      "com.lihaoyi" %% "cask" % "0.10.2",
+      "org.apache.cassandra" % "java-driver-core" % "4.19.0",
+      "ch.qos.logback" % "logback-classic" % "1.5.18",
+      "com.lihaoyi" %% "requests" % "0.9.3" % Test
+    ),
+    assembly / mainClass := Some("dev.hotelstream.api.Main"),
+    assembly / assemblyJarName := "api.jar"
+  )
 
 lazy val root = project
   .in(file("."))

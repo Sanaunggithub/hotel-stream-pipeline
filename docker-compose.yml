@@ -73,6 +73,19 @@ services:
       - ./infra/cassandra:/infra/cassandra:ro
     entrypoint: ["cqlsh", "cassandra", "-f", "/infra/cassandra/schema.cql"]
 
+  api:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    ports:
+      - "18080:8080"
+    environment:
+      CASSANDRA_HOST: cassandra
+    depends_on:
+      cassandra-init:
+        condition: service_completed_successfully
+
   streaming:
     profiles: ["app"]
     build:
