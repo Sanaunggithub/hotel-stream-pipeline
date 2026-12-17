@@ -1,0 +1,27 @@
+groups:
+  - name: hotel-pipeline
+    rules:
+      - alert: HotelStreamingConsumerLagHigh
+        expr: sum by (topic) (kafka_consumergroup_lag{consumergroup="hotel-streaming"}) > 10000
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High consumer lag for topic {{ $labels.topic }}"
+          description: "Consumer lag for topic {{ $labels.topic }} is {{ $value }} messages."
+      - alert: HotelStreamingJobDown
+        expr: up{job="spark-driver"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Hotel streaming job is down"
+          description: "Prometheus has been unable to scrape the Spark driver for 30 seconds."
+      - alert: HotelApiHighErrorRate
+        expr: sum(rate(http_requests_total{status=~"5.."}[5m])) / clamp_min(sum(rate(http_requests_total[5m])), 1e-9) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Hotel API error rate is high"
+          description: "The API 5xx share has exceeded 5% for 2 minutes (current value: {{ $value }})."

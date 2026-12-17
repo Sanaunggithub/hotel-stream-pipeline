@@ -22,6 +22,10 @@ The metrics namespace is `hotel_streaming` and the query is named
 Prometheus is available at `http://localhost:19090` and scrapes Spark, Kafka,
 and the API every 5 seconds. Its data is retained for two days in the
 `prometheus_data` volume.
+Prometheus evaluates the rules in `infra/prometheus/alerts.yml` every 15 seconds.
+Alerts appear in the Prometheus UI and the Grafana dashboard; no Alertmanager
+or notification delivery is configured. From the repository root, validate the
+Prometheus configuration and rules with `sh scripts/check-monitoring.sh`.
 Grafana is available at `http://localhost:13000`, with the Hotel Event Pipeline
 dashboard and Prometheus datasource provisioned from the repository. Anonymous
 access is read-only. The development administrator login is `admin` / `admin`;
