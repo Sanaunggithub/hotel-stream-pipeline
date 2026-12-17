@@ -1,6 +1,6 @@
 # Streaming job
 
-Build both application JARs, start the infrastructure, and run the applications:
+Build the application JARs, start the infrastructure, and run the applications:
 
 ```sh
 sbt generator/assembly streaming/assembly api/assembly
@@ -10,7 +10,7 @@ docker compose logs -f streaming
 ```
 
 The `app` profile contains the generator, streaming job, API, Kafka exporter,
-and Prometheus; without it, Compose starts only Kafka, Cassandra, and their
+Prometheus, and Grafana; without it, Compose starts only Kafka, Cassandra, and their
 initialization services. The job waits
 for both initialization services and stores Spark checkpoints in the
 `streaming_checkpoints` volume. The Spark UI is available on port 4040.
@@ -22,6 +22,11 @@ The metrics namespace is `hotel_streaming` and the query is named
 Prometheus is available at `http://localhost:19090` and scrapes Spark, Kafka,
 and the API every 5 seconds. Its data is retained for two days in the
 `prometheus_data` volume.
+Grafana is available at `http://localhost:13000`, with the Hotel Event Pipeline
+dashboard and Prometheus datasource provisioned from the repository. Anonymous
+access is read-only. The development administrator login is `admin` / `admin`;
+change the password and restrict access before exposing Grafana beyond a trusted
+environment.
 
 To run outside Docker, start the infrastructure and run `sbt streaming/run`.
 The job reads both Kafka topics and writes destination-window aggregates to
