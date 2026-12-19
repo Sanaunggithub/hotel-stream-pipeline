@@ -12,8 +12,9 @@ flowchart LR
     Kafka --> Spark["Spark Structured Streaming<br/>parse, 2-minute watermark,<br/>dedup by eventId, 1-minute windows"]
     Spark --> Cassandra["Cassandra<br/>destination_stats_by_minute<br/>destinations_by_day"]
     Cassandra --> API["Cask API"]
+    Exporter["kafka-exporter"] --> Kafka
     Prometheus -->|scrapes| Spark
-    Prometheus -->|scrapes| Exporter["kafka-exporter"]
+    Prometheus -->|scrapes| Exporter
     Prometheus -->|scrapes| API
     Grafana -->|reads| Prometheus
 ```
@@ -27,7 +28,7 @@ flowchart LR
 
 ### Correctness
 
-In the restart test, Spark was sent `SIGKILL` after 40 seconds and remained down for 20 seconds. Of 60,000 events, 610 were deliberate duplicates. Cassandra contained 56,373 searches and 3,017 bookings, totaling 59,390 unique events.
+In the restart test, Spark was sent `SIGKILL` after 40 seconds and remained down for 20 seconds. Of 60,000 events, 610 were deliberate duplicates. Cassandra contained 56,373 searches and 3,017 bookings, totaling 59,390 unique events: 60,000 − 610 = 59,390, an exact match with no loss and no double counting.
 
 ```sh
 ./scripts/restart-test.sh
@@ -53,20 +54,23 @@ The first run plateaued at 2,000 events/s; batch times showed Spark was mostly i
 k6 at a constant arrival rate inside the Compose network: 800 requests/s, p50 1.35 ms, p95 9.3 ms, p99 21.9 ms, 0% errors.
 
 ```sh
-./scripts/load-api.sh
+./scripts/load-api.sh 800
 ```
 
 Measured on <CPU>, <cores> cores, <RAM> GB RAM, with all services on one machine.
 
 ## Monitoring
 
-![Grafana pipeline dashboard](docs/images/grafana-dashboard.png)  
-Pipeline metrics and consumer lag in Grafana.
+![Spark metrics](docs/images/grafana-spark.png)
+After a restart, Spark drained an 84K-message backlog in under a minute, and batch latency settled at about 3 s.
 
-![Grafana alert](docs/images/grafana-alert.png)  
-An example pipeline alert in Grafana.
+![Kafka metrics](docs/images/grafana-kafka.png)
+Kafka ingest rate and consumer lag by topic.
 
-Alert rules:
+![API metrics](docs/images/grafana-api.png)
+API request rate, p95 latency per route, and 5xx share.
+
+Alert rules ([alerts.yml](infra/prometheus/alerts.yml)):
 - Consumer lag: above 10,000 messages for 1 minute.
 - Streaming job down: Spark driver scrape unavailable for 30 seconds.
 - API error rate: 5xx responses above 5% for 2 minutes.
@@ -77,7 +81,7 @@ Prerequisites: JDK 17, sbt, and Docker.
 
 ```sh
 sbt generator/assembly streaming/assembly api/assembly
-docker compose --profile app up -d
+docker compose --profile app up -d --build
 ```
 
 | Service | URL |
@@ -92,6 +96,12 @@ curl 'http://localhost:18080/destinations'
 curl 'http://localhost:18080/destinations/Bangkok/summary?minutes=60'
 ```
 
+Stop and clean up:
+
+```sh
+docker compose --profile app down -v --remove-orphans
+```
+
 ## Testing
 
 ```sh
@@ -99,7 +109,7 @@ sbt test
 sbt integration/test
 ```
 
-`sbt test` runs unit tests without Docker. `sbt integration/test` uses Testcontainers and requires Docker. CI runs both and pushes images to GHCR on pushes to `main`: `ghcr.io/<owner>/hotel-stream-{generator,streaming,api}`.
+`sbt test` runs unit tests without Docker. `sbt integration/test` uses Testcontainers and requires Docker. CI runs both and pushes images to GHCR on pushes to `main`: `ghcr.io/sanaunggithub/hotel-stream-{generator,streaming,api}`.
 
 ## Project layout
 
@@ -114,9 +124,3 @@ loadtest/     k6 API load test and result data
 scripts/      Restart, load, and monitoring test scripts
 streaming/    Spark Structured Streaming application
 ```
-
-## Lessons learned
-
-- Docker Engine 29 dropped an API version used by Testcontainers 1.x; the project uses Testcontainers 2.x.
-- Spark's `inputRate` can double-count when `foreachBatch` runs several actions, so throughput is reported from Kafka offsets.
-- Spark commits offsets to its checkpoint, not a Kafka consumer group; a listener is used to expose consumer lag.
