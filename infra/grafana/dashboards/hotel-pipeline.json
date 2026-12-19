@@ -60,8 +60,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "metrics_hotel_streaming_driver_spark_streaming_destination_stats_inputRate_total_Value",
-          "legendFormat": "Input",
+          "expr": "sum(rate(kafka_topic_partition_current_offset{topic=~\"hotel\\\\..*\"}[1m]))",
+          "legendFormat": "Input (Kafka)",
           "datasource": { "type": "prometheus", "uid": "prometheus" }
         },
         {
@@ -98,7 +98,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "time() - metrics_hotel_streaming_driver_spark_streaming_destination_stats_eventTime_watermark_Value / 1000",
+          "expr": "(time() - metrics_hotel_streaming_driver_spark_streaming_destination_stats_eventTime_watermark_Value / 1000) and (metrics_hotel_streaming_driver_spark_streaming_destination_stats_eventTime_watermark_Value > 0)",
           "legendFormat": "Delay",
           "datasource": { "type": "prometheus", "uid": "prometheus" }
         }
@@ -155,7 +155,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (topic) (rate(kafka_topic_partition_current_offset[5m]))",
+          "expr": "sum by (topic) (rate(kafka_topic_partition_current_offset{topic=~\"hotel\\\\..*\"}[5m]))",
           "legendFormat": "{{topic}}",
           "datasource": { "type": "prometheus", "uid": "prometheus" }
         }
