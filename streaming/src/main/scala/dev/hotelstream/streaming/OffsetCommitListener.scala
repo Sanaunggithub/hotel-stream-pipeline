@@ -58,16 +58,22 @@ object OffsetCommitListener {
   private[streaming] def parseEndOffset(json: String): Map[TopicPartition, OffsetAndMetadata] = {
     val root = mapper.readTree(json)
     require(root != null && root.isObject, "End offset must be a JSON object")
-    root.fields().asScala.flatMap { topic =>
-      require(topic.getValue.isObject, s"Partitions for ${topic.getKey} must be a JSON object")
-      topic.getValue.fields().asScala.map { partition =>
-        val number = partition.getKey.toInt
-        val offset = partition.getValue
-        require(number >= 0, "Partition must be non-negative")
-        require(offset.isIntegralNumber && offset.canConvertToLong && offset.longValue() >= 0,
-          "Offset must be a non-negative 64-bit integer")
-        new TopicPartition(topic.getKey, number) -> new OffsetAndMetadata(offset.longValue())
+    root
+      .fields()
+      .asScala
+      .flatMap { topic =>
+        require(topic.getValue.isObject, s"Partitions for ${topic.getKey} must be a JSON object")
+        topic.getValue.fields().asScala.map { partition =>
+          val number = partition.getKey.toInt
+          val offset = partition.getValue
+          require(number >= 0, "Partition must be non-negative")
+          require(
+            offset.isIntegralNumber && offset.canConvertToLong && offset.longValue() >= 0,
+            "Offset must be a non-negative 64-bit integer"
+          )
+          new TopicPartition(topic.getKey, number) -> new OffsetAndMetadata(offset.longValue())
+        }
       }
-    }.toMap
+      .toMap
   }
 }

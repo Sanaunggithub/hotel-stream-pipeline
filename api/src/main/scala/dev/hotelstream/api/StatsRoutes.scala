@@ -59,7 +59,7 @@ final class StatsRoutes(repo: StatsRepository, clock: Clock) extends cask.Routes
       json(write(Summary(destination, value, searches, bookings, rate)))
     }
 
-  @cask.get("/metrics") 
+  @cask.get("/metrics")
   def metrics(): cask.Response[String] =
     cask.Response(Metrics.scrape(), headers = Seq("Content-Type" -> "text/plain; version=0.0.4"))
 

@@ -25,14 +25,14 @@ val sparkJavaOptions = Seq(
 
 val assemblySettings = Seq(
   assembly / assemblyMergeStrategy := {
-    case PathList("META-INF", "services", _*) => MergeStrategy.concat
-    case PathList("META-INF", _*)             => MergeStrategy.discard
+    case PathList("META-INF", "services", _*)                                       => MergeStrategy.concat
+    case PathList("META-INF", _*)                                                   => MergeStrategy.discard
     case path if path == "module-info.class" || path.endsWith("/module-info.class") => MergeStrategy.discard
-    case "reference.conf"                     => MergeStrategy.concat
-    case "LICENSE" | "NOTICE" | "LICENSE.txt" | "NOTICE.txt" => MergeStrategy.discard
-    case path if path.endsWith(".proto") => MergeStrategy.first
-    case path if !path.contains("/") && path.endsWith(".properties") => MergeStrategy.first
-    case x =>
+    case "reference.conf"                                                           => MergeStrategy.concat
+    case "LICENSE" | "NOTICE" | "LICENSE.txt" | "NOTICE.txt"                        => MergeStrategy.discard
+    case path if path.endsWith(".proto")                                            => MergeStrategy.first
+    case path if !path.contains("/") && path.endsWith(".properties")                => MergeStrategy.first
+    case x                                                                          =>
       val old = (assembly / assemblyMergeStrategy).value
       old(x)
   }
@@ -52,10 +52,10 @@ lazy val generator = project
     commonSettings,
     assemblySettings,
     libraryDependencies ++= Seq(
-      "org.apache.kafka" % "kafka-clients"   % "3.9.1",
-      "ch.qos.logback"   % "logback-classic" % "1.5.18"
+      "org.apache.kafka" % "kafka-clients" % "3.9.1",
+      "ch.qos.logback" % "logback-classic" % "1.5.18"
     ),
-    assembly / mainClass       := Some("dev.hotelstream.generator.Main"),
+    assembly / mainClass := Some("dev.hotelstream.generator.Main"),
     assembly / assemblyJarName := "generator.jar"
   )
 
